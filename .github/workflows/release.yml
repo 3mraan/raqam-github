@@ -1,0 +1,43 @@
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - {os: windows-latest, asset: raqam-windows.exe, file: raqam.exe}
+          - {os: ubuntu-22.04, asset: raqam-linux-x86_64, file: raqam}
+          - {os: ubuntu-22.04-arm, asset: raqam-linux-aarch64, file: raqam}
+          - {os: macos-latest, asset: raqam-macos-arm64, file: raqam}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pyinstaller
+      - run: python build.py
+      - run: dist/${{ matrix.file }} hello.rqm
+        shell: bash
+      - run: cp dist/${{ matrix.file }} ${{ matrix.asset }}
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.asset }}", path: "${{ matrix.asset }}"}
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: out, merge-multiple: true}
+      - run: |
+          sed "s|__REPO__|$GITHUB_REPOSITORY|g" install.sh > out/install.sh
+          sed "s|__REPO__|$GITHUB_REPOSITORY|g" install.ps1 > out/install.ps1
+          cp raqam.py out/
+          gh release create "v1.0.$GITHUB_RUN_NUMBER" out/* --title "Raqam 1.0.$GITHUB_RUN_NUMBER" --notes "Raqam"
+        env:
+          GH_TOKEN: ${{ github.token }}
