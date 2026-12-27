@@ -13,7 +13,6 @@ jobs:
           - {os: windows-latest, asset: raqam-windows.exe, file: raqam.exe}
           - {os: ubuntu-22.04, asset: raqam-linux-x86_64, file: raqam}
           - {os: ubuntu-22.04-arm, asset: raqam-linux-aarch64, file: raqam}
-          - {os: macos-latest, asset: raqam-macos-arm64, file: raqam}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
